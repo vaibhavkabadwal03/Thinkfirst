@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.neighborly.thinkfirst.feature.appselection.AppSelectionRoute
 import com.neighborly.thinkfirst.feature.dashboard.DashboardRoute
+import com.neighborly.thinkfirst.feature.permissions.PermissionGuidanceRoute
 import com.neighborly.thinkfirst.feature.permissions.PermissionsRoute
 
 @Composable
@@ -26,13 +27,27 @@ fun AppNavGraph(
             }
         ) {
             composable<AppNavRoute.Permissions> {
-                PermissionsRoute()
+                PermissionsRoute(
+                    onNavigateToGuidance = {
+                        navController.navigate(
+                            AppNavRoute.PermissionGuidance
+                        )
+                    }
+                )
+            }
+
+            composable<AppNavRoute.PermissionGuidance> {
+                PermissionGuidanceRoute(
+
+                )
             }
 
             composable<AppNavRoute.Dashboard> {
                 DashboardRoute(
                     onNavigateToAppSelection = {
-                        navController.navigate(AppNavRoute.AppSelection)
+                        navController.navigate(
+                            AppNavRoute.AppSelection
+                        )
                     }
                 )
             }

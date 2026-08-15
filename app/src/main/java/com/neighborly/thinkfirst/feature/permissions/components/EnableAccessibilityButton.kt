@@ -1,5 +1,6 @@
 package com.neighborly.thinkfirst.feature.permissions.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,14 +18,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import com.neighborly.thinkfirst.R
 import com.neighborly.thinkfirst.ui.theme.ThinkFirstGreen
 import com.neighborly.thinkfirst.ui.theme.ThinkFirstGreenSoft
@@ -35,6 +43,7 @@ fun EnableAccessibilityButton(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(28.dp)
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -50,7 +59,10 @@ fun EnableAccessibilityButton(
             )
     ) {
         Button(
-            onClick = onClick,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+                onClick()
+            },
             modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = shape,
             colors = ButtonDefaults.buttonColors(
@@ -70,15 +82,16 @@ fun EnableAccessibilityButton(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    modifier = modifier.padding(end = 20.dp),
-                    imageVector = Icons.Default.Settings,
+                Image(
+                    modifier = modifier.size(35.dp),
+                    painter = painterResource(id = R.drawable.thinkfirst_accessibility_android),
                     contentDescription = null
                 )
-
+                Spacer(modifier = Modifier.width(25.dp))
                 Text(
                     text = stringResource(R.string.enable_accessibility).uppercase(),
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
                 )
             }
         }

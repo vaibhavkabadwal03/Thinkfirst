@@ -10,4 +10,7 @@ sealed interface AppNavRoute {
     data object AppSelection : AppNavRoute
     @Serializable
     data object Permissions : AppNavRoute
+
+    @Serializable
+    data object PermissionGuidance : AppNavRoute
 }

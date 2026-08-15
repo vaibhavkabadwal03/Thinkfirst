@@ -7,24 +7,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neighborly.thinkfirst.R
 import com.neighborly.thinkfirst.ui.theme.ThinkFirstGreen
 import com.neighborly.thinkfirst.ui.theme.ThinkFirstGreenSoft
 
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun ThinkFirstLogo() {
     Row(
@@ -51,14 +49,14 @@ fun ThinkFirstLogo() {
         Text(
             text = "Think",
             color = Color.White,
-            fontSize = 15.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Medium
         )
 
         Text(
             text = "First",
             color = ThinkFirstGreenSoft,
-            fontSize = 15.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
     }

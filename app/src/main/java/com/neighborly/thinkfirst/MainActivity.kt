@@ -1,6 +1,7 @@
 package com.neighborly.thinkfirst
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -14,10 +15,18 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    private val isAccessibilityEnabled = mutableStateOf(false)
+    private val isAccessibilityEnabled by lazy {
+        mutableStateOf(
+            AccessibilityPermissionChecker.isEnabled(this)
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Log.d(
+            "ThinkFirstMainActivity",
+            "onCreate: accessibility=${AccessibilityPermissionChecker.isEnabled(this)}"
+        )
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
                 android.graphics.Color.BLACK,
@@ -28,8 +37,8 @@ class MainActivity : ComponentActivity() {
             window,
             window.decorView
         ).isAppearanceLightStatusBars = false
-        isAccessibilityEnabled.value =
-            AccessibilityPermissionChecker.isEnabled(this)
+        /*isAccessibilityEnabled.value =
+            AccessibilityPermissionChecker.isEnabled(this)*/
         setContent {
             ThinkFirstTheme {
                 AppNavGraph(
@@ -41,8 +50,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-
-        isAccessibilityEnabled.value =
+        val enabled =
             AccessibilityPermissionChecker.isEnabled(this)
+
+        /*isAccessibilityEnabled.value =
+            AccessibilityPermissionChecker.isEnabled(this)*/
+        Log.d(
+            "ThinkFirstMainActivity",
+            "onResume: accessibility=$enabled"
+        )
+        if (isAccessibilityEnabled.value != enabled) {
+            isAccessibilityEnabled.value = enabled
+        }
     }
 }

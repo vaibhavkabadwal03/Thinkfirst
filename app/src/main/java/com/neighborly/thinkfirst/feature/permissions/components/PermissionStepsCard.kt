@@ -50,13 +50,31 @@ fun PermissionStepsCard(
             text = stringResource(R.string.why_accessibility).uppercase(),
             color = ThinkFirstGreenSoft,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
+            fontSize = 16.sp,
             textAlign = TextAlign.Center
         )
 
-        PermissionStepRow(modifier,stringResource(R.string.step_card_title1), stringResource(R.string.step_card_subtitle1), true)
-        PermissionStepRow(modifier,stringResource(R.string.step_card_title2), stringResource(R.string.step_card_subtitle2), true)
-        PermissionStepRow(modifier,stringResource(R.string.step_card_title3), stringResource(R.string.step_card_subtitle3), false)
+        PermissionStepRow(
+            modifier,
+            stringResource(R.string.step_card_title1),
+            stringResource(R.string.step_card_subtitle1),
+            true,
+            R.mipmap.ic_eye_ss_foreground
+        )
+        PermissionStepRow(
+            modifier,
+            stringResource(R.string.step_card_title2),
+            stringResource(R.string.step_card_subtitle2),
+            true,
+            R.mipmap.ic_clock_ss_foreground
+        )
+        PermissionStepRow(
+            modifier,
+            stringResource(R.string.step_card_title3),
+            stringResource(R.string.step_card_subtitle3),
+            false,
+            R.mipmap.ic_thunderbolt_ss_foreground
+        )
 
     }
 }

@@ -30,6 +30,7 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        Log.d(TAG, "onServiceConnected: launching ThinkFirst")
 
         serviceScope.launch {
             observeSelectedApps().collectLatest { packages ->

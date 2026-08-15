@@ -1,7 +1,6 @@
 package com.neighborly.thinkfirst.core.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -39,7 +38,11 @@ fun AppNavGraph(
             }
 
             composable<AppNavRoute.AppSelection> {
-                AppSelectionRoute()
+                AppSelectionRoute(
+                    onBackPress = {
+                        navController.popBackStack()
+                    }
+                )
             }
         }
     }

@@ -29,6 +29,7 @@ fun AppSelectionContent(
     onAppSelectionChanged: (String, Boolean) -> Unit,
     onSearchQueryChanged: (String) -> Unit,
     onAppFilterChanged: (AppFilter) -> Unit,
+    onBackPress: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -56,7 +57,7 @@ fun AppSelectionContent(
                 }
             }
         } else {
-            AppTopBar { onBackPress() }
+            AppTopBar (onBackPress = onBackPress)
             AppFilterSegmentedControl(
                 selectedFilter = state.appFilter,
                 onFilterSelected = onAppFilterChanged,
@@ -85,8 +86,4 @@ fun AppSelectionContent(
             }
         }
     }
-}
-
-private fun ColumnScope.onBackPress() {
-    TODO("Not yet implemented")
 }

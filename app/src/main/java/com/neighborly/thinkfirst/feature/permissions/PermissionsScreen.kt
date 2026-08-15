@@ -25,7 +25,6 @@ import com.neighborly.thinkfirst.R
 import com.neighborly.thinkfirst.feature.permissions.components.EnableAccessibilityButton
 import com.neighborly.thinkfirst.feature.permissions.components.PermissionExplanation
 import com.neighborly.thinkfirst.feature.permissions.components.PermissionHeader
-import com.neighborly.thinkfirst.feature.permissions.components.PermissionIllustration
 import com.neighborly.thinkfirst.feature.permissions.components.PermissionStepsCard
 import com.neighborly.thinkfirst.feature.permissions.components.ThinkFirstLogo
 import com.neighborly.thinkfirst.ui.theme.ThinkFirstGreenDark
@@ -46,13 +45,11 @@ fun PermissionsScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(30.dp))
 
         ThinkFirstLogo()
 
         Spacer(modifier = Modifier.height(10.dp))
-
-        PermissionIllustration()
 
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -81,17 +78,17 @@ fun PermissionsScreen(
         Column(
             modifier = Modifier.padding(top = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy((-10).dp)
+            verticalArrangement = Arrangement.spacedBy((-5).dp)
         ) {
             Text(
                 text = stringResource(R.string.privacy_statement1),
                 color = ThinkFirstGreenDark,
-                fontSize = 12.sp
+                fontSize = 16.sp
             )
             Text(
                 text = stringResource(R.string.privacy_statement2),
                 color = ThinkFirstTextMuted,
-                fontSize = 11.sp
+                fontSize = 14.sp
             )
         }
 

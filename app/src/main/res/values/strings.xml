@@ -27,4 +27,6 @@
     <string name="enable_accessibility">Enable Accessibility</string>
     <string name="privacy_statement1">Your data stays on your device.</string>
     <string name="privacy_statement2">We value your privacy.</string>
+    <string name="monitoring">Monitoring: </string>
+    <string name="restricted_apps">Restricted Apps </string>
 </resources>

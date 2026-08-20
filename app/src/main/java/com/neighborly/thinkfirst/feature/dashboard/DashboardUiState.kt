@@ -1,6 +1,11 @@
 package com.neighborly.thinkfirst.feature.dashboard
 
 data class DashboardUiState(
-    val monitoringEnabled: Boolean = false,
-    val restrictedApps: Int = 0
-)
+    val restrictedPackageNames: Set<String> = emptySet()
+) {
+    val restrictedAppsCount: Int
+        get() = restrictedPackageNames.size
+
+    val monitoringEnabled: Boolean
+        get() = restrictedPackageNames.isNotEmpty()
+}

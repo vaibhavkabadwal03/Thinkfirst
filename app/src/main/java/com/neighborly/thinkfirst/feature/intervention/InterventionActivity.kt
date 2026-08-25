@@ -89,7 +89,7 @@ class InterventionActivity : ComponentActivity() {
     }
 
     private fun openApp(packageName: String) {
-        InterventionBypass.packageName = packageName
+        InterventionBypass.activeSessionPackage = packageName
 
         val launchIntent =
             packageManager.getLaunchIntentForPackage(packageName)

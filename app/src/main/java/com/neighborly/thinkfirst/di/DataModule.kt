@@ -1,5 +1,7 @@
 package com.neighborly.thinkfirst.di
 
+import com.neighborly.thinkfirst.data.datasource.AccessibilitySetupDataSource
+import com.neighborly.thinkfirst.data.datasource.AccessibilitySetupDataSourceImpl
 import com.neighborly.thinkfirst.data.datasource.PackageManagerDataSource
 import com.neighborly.thinkfirst.data.datasource.PackageManagerDataSourceImpl
 import com.neighborly.thinkfirst.data.datasource.SelectedAppsDataSource
@@ -22,4 +24,9 @@ abstract class DataModule {
     abstract fun bindSelectedAppsDataSource(
         dataSource: SelectedAppsDataSourceImpl
     ): SelectedAppsDataSource
+
+    @Binds
+    abstract fun bindAccessibilitySetupDataSource(
+        dataSource: AccessibilitySetupDataSourceImpl
+    ): AccessibilitySetupDataSource
 }

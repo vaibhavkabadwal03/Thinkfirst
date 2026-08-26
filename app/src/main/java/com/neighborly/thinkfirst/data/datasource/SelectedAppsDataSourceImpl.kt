@@ -9,9 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-class SelectedAppsDataSourceImpl @Inject constructor(
-    @ApplicationContext private val context: Context
-) : SelectedAppsDataSource {
+class SelectedAppsDataSourceImpl @Inject constructor(@ApplicationContext private val context: Context) : SelectedAppsDataSource {
 
     override suspend fun addSelectedApp(packageName: String) {
         context.appDataStore.edit { preferences ->

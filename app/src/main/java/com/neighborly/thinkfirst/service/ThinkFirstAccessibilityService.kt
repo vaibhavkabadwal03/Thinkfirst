@@ -6,7 +6,9 @@ import android.os.Looper
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.neighborly.thinkfirst.MainActivity
+import com.neighborly.thinkfirst.domain.usecase.IsAccessibilitySetupPendingUseCase
 import com.neighborly.thinkfirst.domain.usecase.ObserveSelectedAppsUseCase
+import com.neighborly.thinkfirst.domain.usecase.SetAccessibilitySetupPendingUseCase
 import com.neighborly.thinkfirst.feature.intervention.InterventionActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +25,10 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
 
     @Inject
     lateinit var observeSelectedApps: ObserveSelectedAppsUseCase
+    @Inject
+    lateinit var isAccessibilitySetupPending: IsAccessibilitySetupPendingUseCase
+    @Inject
+    lateinit var setAccessibilitySetupPending: SetAccessibilitySetupPendingUseCase
     private var selectedPackages: Set<String> = emptySet()
     private var lastForegroundPackage: String? = null
     private var ignoredPackage: String? = null
@@ -41,7 +47,18 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
                 Log.d(TAG, "Selected packages: $packages")
             }
         }
-        openThinkFirst()
+
+        serviceScope.launch {
+
+            if (isAccessibilitySetupPending()) {
+
+                Log.d(TAG, "Accessibility setup completed. " + "Returning to ThinkFirst.")
+
+                setAccessibilitySetupPending(false)
+
+                openThinkFirst()
+            }
+        }
     }
 
     private fun openThinkFirst() {

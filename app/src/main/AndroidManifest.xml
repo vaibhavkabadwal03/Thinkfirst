@@ -18,8 +18,8 @@
             android:name=".feature.intervention.InterventionActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:excludeFromRecents="true"
-            android:noHistory="true"/>
+            android:taskAffinity=""
+            android:excludeFromRecents="true"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

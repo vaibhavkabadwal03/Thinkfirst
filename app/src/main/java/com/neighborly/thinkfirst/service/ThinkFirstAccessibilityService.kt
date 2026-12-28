@@ -1,8 +1,11 @@
 package com.neighborly.thinkfirst.service
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
-import android.os.Looper
+import android.content.IntentFilter
+import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import com.neighborly.thinkfirst.MainActivity
@@ -16,8 +19,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import java.util.logging.Handler
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -31,21 +35,55 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
     lateinit var setAccessibilitySetupPending: SetAccessibilitySetupPendingUseCase
     private var selectedPackages: Set<String> = emptySet()
     private var lastForegroundPackage: String? = null
-    private var ignoredPackage: String? = null
+    private var lastInterventionLaunchTime: Long = 0L
     private val serviceScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate
     )
+    private var isScreenOffReceiverRegistered = false
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                Log.d(TAG, "Screen off: clearing active session and foreground state.")
+                InterventionBypass.clearSession()
+                lastForegroundPackage = null
+            }
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.d(TAG, "onServiceConnected: launching ThinkFirst")
+        instanceRef = WeakReference(this)
+
+        if (!isScreenOffReceiverRegistered) {
+            registerReceiver(
+                screenOffReceiver,
+                IntentFilter(Intent.ACTION_SCREEN_OFF)
+            )
+            isScreenOffReceiverRegistered = true
+        }
 
         serviceScope.launch {
-            observeSelectedApps().collectLatest { packages ->
-                selectedPackages = packages
+            observeSelectedApps()
+                .distinctUntilChanged()
+                .collectLatest { packages ->
+                    selectedPackages = packages
 
-                Log.d(TAG, "Selected packages: $packages")
-            }
+                    Log.d(TAG, "Selected packages: $packages")
+
+                    // Re-check current foreground app in case it opened before
+                    // DataStore finished its initial load after service connect.
+                    val foreground = lastForegroundPackage
+                    if (
+                        foreground != null &&
+                        foreground in selectedPackages &&
+                        !InterventionBypass.isSessionAllowed(foreground) &&
+                        !InterventionBypass.isInterventionVisible
+                    ) {
+                        Log.d(TAG, "Cold-start re-check triggered intervention for: $foreground")
+                        openInterventionActivity(foreground)
+                    }
+                }
         }
 
         serviceScope.launch {
@@ -73,54 +111,6 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
         startActivity(intent)
     }
 
-    /*override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            return
-        }
-
-        val packageName = event.packageName?.toString() ?: return
-        Log.d(
-            TAG,
-            "eventType=${event.eventType}, " +
-                    "PACKAGE=${event.packageName}, " +
-                    "class=${event.className}"+
-                    "LASTFOREGROUNDPACKAGE: $lastForegroundPackage"
-        )
-
-        if (packageName == lastForegroundPackage) {
-            return
-        }
-        if (isSystemOrOverlayPackage(packageName)) {
-            Log.d(TAG, "Ignored system/overlay package: $packageName")
-            return
-        }
-        lastForegroundPackage = packageName
-
-//        Log.d(TAG, "Foreground app: $packageName, LASTFOREGROUNDPACKAGE: $lastForegroundPackage")
-
-        if (packageName in selectedPackages) {
-            if (packageName == InterventionBypass.activeSessionPackage) {
-                Log.d(
-                    TAG,
-                    "Ignoring intervention for: $packageName"
-                )
-                InterventionBypass.activeSessionPackage = null
-                return
-            }
-
-            Log.d(TAG, "SELECTED APP DETECTED: $packageName")
-            openInterventionActivity(packageName)
-        } else {
-            Log.d(TAG, "APP NOT SELECTED: $packageName")
-        }
-
-        // We'll connect the selected-app check here.
-    }*/
-
-    private val handler = android.os.Handler(Looper.getMainLooper())
-    private var sessionResetRunnable: Runnable? = null
-
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
 
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -140,48 +130,66 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
             return
         }
 
-        if (packageName == lastForegroundPackage) {
-            return
+        // Re-evaluate foreground package when an intervention was dismissed
+        // without opening the app or when returning from ThinkFirst.
+        if (InterventionBypass.consumeForegroundReset()) {
+            lastForegroundPackage = null
         }
-        lastForegroundPackage = packageName
-
-        Log.d(TAG, "Foreground app: $packageName")
 
         if (packageName in selectedPackages) {
-            // App switch / reopen hua -> Pending exit timer cancel kar do
-            sessionResetRunnable?.let { handler.removeCallbacks(it) }
-
-            if (packageName == InterventionBypass.activeSessionPackage) {
+            if (InterventionBypass.isSessionAllowed(packageName)) {
                 Log.d(TAG, "Active session valid for: $packageName. Skipping intervention.")
+                InterventionBypass.markAllowedAppEntered()
+                lastForegroundPackage = packageName
                 return
             }
 
-            Log.d(TAG, "SELECTED APP DETECTED: $packageName")
-            openInterventionActivity(packageName)
-        } else {
-            Log.d(TAG, "APP NOT SELECTED: $packageName")
+            val isSamePackage = (packageName == lastForegroundPackage)
+            val isInterventionVisible = InterventionBypass.isInterventionVisible
+            val now = SystemClock.uptimeMillis()
+            val timeSinceLastLaunch = now - lastInterventionLaunchTime
 
-            // Instant reset karne ke bajaye 500ms debounce delay do
-            if (InterventionBypass.activeSessionPackage != null) {
-                sessionResetRunnable?.let { handler.removeCallbacks(it) }
-
-                sessionResetRunnable = Runnable {
-                    Log.d(TAG, "Debounce elapsed. Resetting active session.")
-                    InterventionBypass.activeSessionPackage = null
-                }
-
-                handler.postDelayed(sessionResetRunnable!!, 500) // 500ms grace period
+            if (!isSamePackage || (!isInterventionVisible && timeSinceLastLaunch > 300)) {
+                Log.d(
+                    TAG,
+                    "SELECTED APP DETECTED: $packageName (isSamePackage=$isSamePackage, isInterventionVisible=$isInterventionVisible, timeSinceLastLaunch=${timeSinceLastLaunch}ms)"
+                )
+                lastForegroundPackage = packageName
+                openInterventionActivity(
+                    packageName = packageName,
+                    preserveCountdown = isSamePackage
+                )
+            } else {
+                Log.d(
+                    TAG,
+                    "Skipping intervention launch for $packageName (isSamePackage=$isSamePackage, isInterventionVisible=$isInterventionVisible, timeSinceLastLaunch=${timeSinceLastLaunch}ms)"
+                )
             }
+        } else {
+            if (InterventionBypass.isWithinOpenHandoff()) {
+                Log.d(
+                    TAG,
+                    "Ignoring transient window during OPEN handoff: $packageName"
+                )
+                return
+            }
+            Log.d(TAG, "APP NOT SELECTED: $packageName (clearing session)")
+            InterventionBypass.clearSession()
+            lastForegroundPackage = packageName
         }
     }
 
-    private fun isSystemOrOverlayPackage(packageName: String): Boolean {
-        // 1. Always treat Home Launcher as a REAL app transition (not an overlay)
+    private fun isLauncherPackage(packageName: String): Boolean {
         val homeIntent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
         }
         val defaultLauncher = packageManager.resolveActivity(homeIntent, 0)?.activityInfo?.packageName
-        if (packageName == defaultLauncher || packageName.contains("launcher", ignoreCase = true)) {
+        return packageName == defaultLauncher || packageName.contains("launcher", ignoreCase = true)
+    }
+
+    private fun isSystemOrOverlayPackage(packageName: String): Boolean {
+        // 1. Always treat Home Launcher as a REAL app transition (not an overlay)
+        if (isLauncherPackage(packageName)) {
             return false
         }
 
@@ -196,11 +204,16 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
     }
 
 
-    private fun openInterventionActivity(packageName: String) {
-        val appName = packageManager
-            .getApplicationInfo(packageName, 0)
-            .loadLabel(packageManager)
-            .toString()
+    private fun openInterventionActivity(
+        packageName: String,
+        preserveCountdown: Boolean = false
+    ) {
+        val appName = runCatching {
+            packageManager
+                .getApplicationInfo(packageName, 0)
+                .loadLabel(packageManager)
+                .toString()
+        }.getOrNull() ?: return
 
         val intent = Intent(
             this,
@@ -216,12 +229,18 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
                 packageName
             )
 
+            putExtra(
+                InterventionActivity.EXTRA_PRESERVE_COUNTDOWN,
+                preserveCountdown
+            )
+
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         Log.d(
             TAG,
-            "Launching intervention: appName=$appName, packageName=$packageName"
+            "Launching intervention: appName=$appName, packageName=$packageName, preserveCountdown=$preserveCountdown"
         )
+        lastInterventionLaunchTime = SystemClock.uptimeMillis()
         startActivity(intent)
     }
 
@@ -230,11 +249,27 @@ class ThinkFirstAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        if (instanceRef?.get() == this) {
+            instanceRef = null
+        }
+        if (isScreenOffReceiverRegistered) {
+            runCatching { unregisterReceiver(screenOffReceiver) }
+            isScreenOffReceiverRegistered = false
+        }
         serviceScope.cancel()
         super.onDestroy()
     }
 
     companion object {
         private const val TAG = "ThinkFirstAccessibility"
+        private var instanceRef: WeakReference<ThinkFirstAccessibilityService>? = null
+
+        fun performHome(): Boolean {
+            val service = instanceRef?.get()
+            if (service != null) {
+                return service.performGlobalAction(GLOBAL_ACTION_HOME)
+            }
+            return false
+        }
     }
 }

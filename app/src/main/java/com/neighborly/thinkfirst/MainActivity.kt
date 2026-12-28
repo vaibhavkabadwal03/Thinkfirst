@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
 import com.neighborly.thinkfirst.core.navigation.AppNavGraph
 import com.neighborly.thinkfirst.feature.permissions.AccessibilityPermissionChecker
+import com.neighborly.thinkfirst.service.InterventionBypass
 import com.neighborly.thinkfirst.ui.theme.ThinkFirstTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -50,6 +51,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        InterventionBypass.clearSession()
+        InterventionBypass.markForegroundResetNeeded()
+
         val enabled =
             AccessibilityPermissionChecker.isEnabled(this)
 

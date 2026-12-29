@@ -90,7 +90,12 @@ class AppMonitorService : Service() {
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        overlayController = InterventionOverlayController(applicationContext)
+        overlayController = InterventionOverlayController(
+            context = applicationContext,
+            onSystemDismissed = { packageName, isRecents ->
+                handleOverlaySystemDismissed(packageName, isRecents)
+            },
+        )
 
         cachedLauncherPackage = resolveDefaultLauncher()
         createNotificationChannel()
@@ -177,6 +182,12 @@ class AppMonitorService : Service() {
         pollingJob = null
     }
 
+    private fun handleOverlaySystemDismissed(packageName: String, isRecents: Boolean) {
+        InterventionBypass.clearSession()
+        currentForegroundPackage = null
+        Log.d(TAG, "Overlay dismissed by system navigation (pkg=$packageName, isRecents=$isRecents)")
+    }
+
     private fun pollForegroundApp() {
         if (!DevicePermissionHelper.hasUsageStatsPermission(this)) {
             Log.w(TAG, "Usage stats permission revoked; stopping service")
@@ -193,6 +204,7 @@ class AppMonitorService : Service() {
             usageStatsManager.queryEvents(queryStart, now)
         }.getOrNull() ?: return
 
+        val shieldClassName = InterventionShieldActivity::class.java.name
         val event = UsageEvents.Event()
         var latestResumedPackage: String? = null
         var latestEventTime = lastQueriedEventTime
@@ -202,10 +214,15 @@ class AppMonitorService : Service() {
             if (isForegroundResumeEvent(event.eventType)) {
                 val pkg = event.packageName
                 if (!pkg.isNullOrBlank()) {
-                    latestResumedPackage = pkg
                     if (event.timeStamp >= latestEventTime) {
                         latestEventTime = event.timeStamp + 1L
                     }
+                    // Ignore our own dark backing shield Activity so it never dismisses
+                    // the active intervention overlay.
+                    if (pkg == applicationContext.packageName && event.className == shieldClassName) {
+                        continue
+                    }
+                    latestResumedPackage = pkg
                 }
             }
         }
@@ -243,6 +260,11 @@ class AppMonitorService : Service() {
                 val appName = resolveAppLabel(packageName)
                 Log.d(TAG, "SELECTED APP DETECTED: $packageName -> showing overlay ($appName)")
                 overlayController.show(packageName = packageName, appName = appName)
+            } else {
+                // Restricted app transitioned to another internal Activity (e.g. splash -> main)
+                // while our overlay is active: keep the dark shield behind the overlay without
+                // restarting the countdown.
+                overlayController.ensureShieldOnTop()
             }
         } else {
             if (currentForegroundPackage != packageName) {

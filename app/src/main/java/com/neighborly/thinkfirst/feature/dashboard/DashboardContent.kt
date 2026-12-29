@@ -26,19 +26,30 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.neighborly.thinkfirst.R
 import com.neighborly.thinkfirst.components.AppIcon
+import com.neighborly.thinkfirst.ui.theme.ThinkFirstGreen
+import com.neighborly.thinkfirst.ui.theme.ThinkFirstTextSecondary
+import com.neighborly.thinkfirst.ui.theme.ThinkFirstTheme
 
 @Composable
 fun DashboardContent(
     restrictedApps: DashboardUiState,
     onManageAppsClick: () -> Unit,
+    showBatteryOptimizationBanner: Boolean = false,
+    isXiaomiDevice: Boolean = false,
+    onFixBatteryOptimizationClick: () -> Unit = {},
+    onDismissBatteryBanner: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -138,6 +149,15 @@ fun DashboardContent(
                 }
             }
 
+            if (showBatteryOptimizationBanner) {
+                Spacer(modifier = Modifier.height(20.dp))
+                BatteryOptimizationCard(
+                    isXiaomiDevice = isXiaomiDevice,
+                    onFixClick = onFixBatteryOptimizationClick,
+                    onDismissClick = onDismissBatteryBanner,
+                )
+            }
+
             Spacer(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -159,5 +179,89 @@ fun DashboardContent(
 
             Spacer(modifier = Modifier.height(32.dp))
         }
+    }
+}
+
+@Composable
+private fun BatteryOptimizationCard(
+    isXiaomiDevice: Boolean,
+    onFixClick: () -> Unit,
+    onDismissClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, ThinkFirstGreen.copy(alpha = 0.6f)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF141A14)),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.battery_card_title),
+                color = ThinkFirstGreen,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(
+                    if (isXiaomiDevice) {
+                        R.string.battery_card_desc_xiaomi
+                    } else {
+                        R.string.battery_card_desc_generic
+                    }
+                ),
+                color = ThinkFirstTextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onDismissClick) {
+                    Text(
+                        text = stringResource(R.string.battery_card_dismiss),
+                        color = ThinkFirstTextSecondary,
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = onFixClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ThinkFirstGreen,
+                        contentColor = Color.Black,
+                    ),
+                    shape = RoundedCornerShape(50),
+                ) {
+                    Text(
+                        text = stringResource(R.string.battery_card_fix_button),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview(
+    name = "Dashboard (HyperOS Battery Card)",
+    showBackground = true,
+    backgroundColor = 0xFF000000,
+)
+@Composable
+private fun DashboardHyperOsBatteryPreview() {
+    ThinkFirstTheme {
+        DashboardContent(
+            restrictedApps = DashboardUiState(
+                restrictedPackageNames = setOf("com.example.one", "com.example.two"),
+                isServiceRunning = true,
+            ),
+            onManageAppsClick = {},
+            showBatteryOptimizationBanner = true,
+            isXiaomiDevice = true,
+        )
     }
 }

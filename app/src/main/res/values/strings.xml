@@ -29,13 +29,13 @@
     <string name="permissions_explanation">Grant two quick permissions so ThinkFirst can notice when a chosen app opens and show your 5-second pause screen.</string>
     <string name="permissions_card_header">2 quick steps to activate</string>
     <string name="permission_usage_title">1. Usage Access</string>
-    <string name="permission_usage_subtitle">Detects when you open one of your chosen apps.</string>
+    <string name="permission_usage_subtitle">Select ThinkFirst in the list and turn Usage Access ON.</string>
     <string name="permission_overlay_title">2. Display Over Other Apps</string>
-    <string name="permission_overlay_subtitle">Shows the 5-second pause screen before the app opens.</string>
+    <string name="permission_overlay_subtitle">Select ThinkFirst in the list and turn Allow display over other apps ON.</string>
     <string name="permission_grant">Allow</string>
     <string name="permission_granted">Granted</string>
-    <string name="permission_next_usage">Allow Usage Access</string>
-    <string name="permission_next_overlay">Allow Display Over Apps</string>
+    <string name="toast_enable_usage_access">Select ThinkFirst and turn Usage Access ON</string>
+    <string name="toast_enable_overlay_access">Select ThinkFirst and turn Display over other apps ON</string>
 
     <!-- Foreground monitoring notification -->
     <string name="monitor_channel_name">Mindful Pause Protection</string>
@@ -47,4 +47,13 @@
     <!-- Accessibility / content descriptions -->
     <string name="navigate_back">Navigate back</string>
     <string name="clear_search">Clear search</string>
+
+    <!-- OEM Battery Optimization Helper (Play-safe, shown only on aggressive OEMs) -->
+    <string name="battery_card_title">Keep Monitoring Active</string>
+    <string name="battery_card_desc_xiaomi">HyperOS battery saver may stop ThinkFirst in the background. Set Battery saver to \"No restrictions\" for reliable pauses.</string>
+    <string name="battery_card_desc_generic">Battery optimization may pause ThinkFirst in the background. Set Battery usage to \"Unrestricted\" for reliable protection.</string>
+    <string name="battery_card_fix_button">Fix Now</string>
+    <string name="battery_card_dismiss">Later</string>
+    <string name="toast_battery_xiaomi">Tap Battery saver → No restrictions</string>
+    <string name="toast_battery_generic">Tap Battery → Unrestricted</string>
 </resources>

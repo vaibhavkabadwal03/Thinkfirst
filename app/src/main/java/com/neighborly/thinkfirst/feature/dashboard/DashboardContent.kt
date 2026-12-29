@@ -26,40 +26,32 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.neighborly.thinkfirst.R
 import com.neighborly.thinkfirst.components.AppIcon
-import com.neighborly.thinkfirst.ui.theme.ThinkFirstGreen
-import com.neighborly.thinkfirst.ui.theme.ThinkFirstTextSecondary
 
 @Composable
 fun DashboardContent(
     restrictedApps: DashboardUiState,
     onManageAppsClick: () -> Unit,
-    showHyperOsBackgroundBanner: Boolean = false,
-    onFixHyperOsBackgroundClick: () -> Unit = {},
-    onDismissHyperOsBanner: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .systemBarsPadding()
+            .systemBarsPadding(),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -67,20 +59,20 @@ fun DashboardContent(
                 text = "ThinkFirst",
                 color = Color(0xFF22C55E),
                 fontSize = 32.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
 
             Spacer(modifier = Modifier.height(32.dp))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.Center,
             ) {
                 Text(
                     text = "Monitoring:",
                     color = Color.White,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 Switch(
@@ -90,8 +82,8 @@ fun DashboardContent(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = Color(0xFF22C55E),
                         uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = Color.Gray
-                    )
+                        uncheckedTrackColor = Color.Gray,
+                    ),
                 )
             }
 
@@ -101,17 +93,17 @@ fun DashboardContent(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.dp, Color.White),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E))
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1C1C1E)),
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = "Restricted Apps Summary",
                         color = Color.White,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -120,13 +112,13 @@ fun DashboardContent(
                         text = restrictedApps.restrictedAppsCount.toString(),
                         color = Color(0xFF22C55E),
                         fontSize = 36.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
 
                     Text(
                         text = "Active Count",
                         color = Color(0xFF22C55E),
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
@@ -134,24 +126,16 @@ fun DashboardContent(
                     LazyRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         items(restrictedApps.restrictedPackageNames.toList()) { packageName ->
                             AppIcon(
                                 packageName = packageName,
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(40.dp),
                             )
                         }
                     }
                 }
-            }
-
-            if (showHyperOsBackgroundBanner) {
-                Spacer(modifier = Modifier.height(20.dp))
-                HyperOsBackgroundSetupCard(
-                    onFixClick = onFixHyperOsBackgroundClick,
-                    onDismissClick = onDismissHyperOsBanner,
-                )
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -163,74 +147,17 @@ fun DashboardContent(
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth(0.6f)
-                    .height(48.dp)
+                    .height(48.dp),
             ) {
                 Text(
                     text = "Manage Apps",
                     color = Color.Black,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
 
             Spacer(modifier = Modifier.height(32.dp))
-        }
-    }
-}
-
-@Composable
-private fun HyperOsBackgroundSetupCard(
-    onFixClick: () -> Unit,
-    onDismissClick: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, ThinkFirstGreen.copy(alpha = 0.6f)),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF141A14)),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.hyperos_bg_card_title),
-                color = ThinkFirstGreen,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringResource(R.string.hyperos_bg_card_desc),
-                color = ThinkFirstTextSecondary,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onDismissClick) {
-                    Text(
-                        text = stringResource(R.string.hyperos_bg_dismiss),
-                        color = ThinkFirstTextSecondary,
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = onFixClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ThinkFirstGreen,
-                        contentColor = Color.Black,
-                    ),
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Text(
-                        text = stringResource(R.string.hyperos_bg_fix_button),
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
         }
     }
 }

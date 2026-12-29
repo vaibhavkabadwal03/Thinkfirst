@@ -3,37 +3,32 @@ package com.neighborly.thinkfirst.feature.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.neighborly.thinkfirst.domain.usecase.ObserveSelectedAppsUseCase
+import com.neighborly.thinkfirst.service.AppMonitorService
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class DashboardViewModel @Inject constructor(observeSelectedApps: ObserveSelectedAppsUseCase) :
-    ViewModel() {
-    private val _uiState = MutableStateFlow(DashboardUiState())
-    val uiState = _uiState.asStateFlow()
+class DashboardViewModel @Inject constructor(
+    observeSelectedApps: ObserveSelectedAppsUseCase,
+) : ViewModel() {
 
-    init {
-        observeSavedSelection(observeSelectedApps)
-    }
-
-    private fun observeSavedSelection(observeSelectedAppsUseCase: ObserveSelectedAppsUseCase) {
-
-        viewModelScope.launch {
-            observeSelectedAppsUseCase().collect { selectedApps ->
-                _uiState.update { state ->
-                    state.copy(
-                        restrictedPackageNames = selectedApps
-                    )
-                }
-            }
-        }
-    }
+    val uiState: StateFlow<DashboardUiState> = combine(
+        observeSelectedApps(),
+        AppMonitorService.isRunning,
+    ) { selectedApps, isRunning ->
+        DashboardUiState(
+            restrictedPackageNames = selectedApps,
+            isServiceRunning = isRunning,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = DashboardUiState(
+            isServiceRunning = AppMonitorService.isRunning.value,
+        ),
+    )
 }

@@ -15,8 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.neighborly.thinkfirst.core.navigation.AppNavGraph
 import com.neighborly.thinkfirst.domain.usecase.ObserveSelectedAppsUseCase
-import com.neighborly.thinkfirst.feature.permissions.AccessibilityPermissionChecker
+import com.neighborly.thinkfirst.feature.permissions.DevicePermissionHelper
 import com.neighborly.thinkfirst.service.InterventionBypass
+import com.neighborly.thinkfirst.service.MonitorServiceController
 import com.neighborly.thinkfirst.ui.theme.ThinkFirstTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
@@ -29,9 +30,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var observeSelectedApps: ObserveSelectedAppsUseCase
 
-    private val isAccessibilityEnabled by lazy {
+    private val hasAllPermissions by lazy {
         mutableStateOf(
-            AccessibilityPermissionChecker.isEnabled(this)
+            DevicePermissionHelper.hasAllRequiredPermissions(this)
         )
     }
 
@@ -39,10 +40,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d(
-            "ThinkFirstMainActivity",
-            "onCreate: accessibility=${AccessibilityPermissionChecker.isEnabled(this)}"
-        )
+        val granted = DevicePermissionHelper.hasAllRequiredPermissions(this)
+        Log.d(TAG, "onCreate: hasAllPermissions=$granted")
+
+        MonitorServiceController.syncMonitoringState(this)
+
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
@@ -54,10 +56,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ThinkFirstTheme {
-                val accessibilityEnabled = isAccessibilityEnabled.value
+                val permissionsGranted = hasAllPermissions.value
                 val hasSelectedApps = initialHasSelectedApps.value
 
-                if (!accessibilityEnabled && hasSelectedApps == null) {
+                if (!permissionsGranted && hasSelectedApps == null) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -65,7 +67,7 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     AppNavGraph(
-                        isAccessibilityEnabled = accessibilityEnabled,
+                        hasAllPermissions = permissionsGranted,
                         initialHasSelectedApps = hasSelectedApps ?: false,
                     )
                 }
@@ -76,22 +78,25 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         InterventionBypass.clearSession()
-        InterventionBypass.markForegroundResetNeeded()
 
-        val enabled = AccessibilityPermissionChecker.isEnabled(this)
-        Log.d(
-            "ThinkFirstMainActivity",
-            "onResume: accessibility=$enabled"
-        )
-        if (isAccessibilityEnabled.value != enabled) {
-            if (!enabled) {
+        val granted = DevicePermissionHelper.hasAllRequiredPermissions(this)
+        Log.d(TAG, "onResume: hasAllPermissions=$granted")
+
+        MonitorServiceController.syncMonitoringState(this)
+
+        if (hasAllPermissions.value != granted) {
+            if (!granted) {
                 lifecycleScope.launch {
                     initialHasSelectedApps.value = observeSelectedApps().first().isNotEmpty()
-                    isAccessibilityEnabled.value = false
+                    hasAllPermissions.value = false
                 }
             } else {
-                isAccessibilityEnabled.value = true
+                hasAllPermissions.value = true
             }
         }
+    }
+
+    companion object {
+        private const val TAG = "ThinkFirstMainActivity"
     }
 }

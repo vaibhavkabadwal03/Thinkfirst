@@ -8,18 +8,17 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.neighborly.thinkfirst.feature.appselection.AppSelectionRoute
 import com.neighborly.thinkfirst.feature.dashboard.DashboardRoute
-import com.neighborly.thinkfirst.feature.permissions.PermissionGuidanceRoute
 import com.neighborly.thinkfirst.feature.permissions.PermissionsRoute
 
 @Composable
 fun AppNavGraph(
-    isAccessibilityEnabled: Boolean,
+    hasAllPermissions: Boolean,
     initialHasSelectedApps: Boolean,
 ) {
-    key(isAccessibilityEnabled) {
+    key(hasAllPermissions) {
         val navController = rememberNavController()
         val startDestination: AppNavRoute = when {
-            isAccessibilityEnabled -> AppNavRoute.Dashboard
+            hasAllPermissions -> AppNavRoute.Dashboard
             initialHasSelectedApps -> AppNavRoute.Permissions
             else -> AppNavRoute.AppSelection(isOnboarding = true)
         }
@@ -29,21 +28,7 @@ fun AppNavGraph(
             startDestination = startDestination,
         ) {
             composable<AppNavRoute.Permissions> {
-                PermissionsRoute(
-                    onNavigateToGuidance = {
-                        navController.navigate(
-                            AppNavRoute.PermissionGuidance
-                        )
-                    }
-                )
-            }
-
-            composable<AppNavRoute.PermissionGuidance> {
-                PermissionGuidanceRoute(
-                    onBackPress = {
-                        navController.popBackStack()
-                    }
-                )
+                PermissionsRoute()
             }
 
             composable<AppNavRoute.Dashboard> {
@@ -57,13 +42,13 @@ fun AppNavGraph(
             }
 
             composable<AppNavRoute.AppSelection> { backStackEntry ->
-                val route = backStackEntry.toRoute<AppNavRoute.AppSelection>()
+                val (isOnboarding) = backStackEntry.toRoute<AppNavRoute.AppSelection>()
                 AppSelectionRoute(
-                    isOnboarding = route.isOnboarding,
+                    isOnboarding = isOnboarding,
                     onBackPress = {
                         navController.popBackStack()
                     },
-                    onContinueClick = if (route.isOnboarding) {
+                    onContinueClick = if (isOnboarding) {
                         {
                             navController.navigate(AppNavRoute.Permissions)
                         }

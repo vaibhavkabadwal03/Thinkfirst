@@ -1,7 +1,9 @@
 package com.neighborly.thinkfirst.feature.permissions
 
+import android.content.ComponentName
 import android.content.Context
 import android.provider.Settings
+import com.neighborly.thinkfirst.service.ThinkFirstAccessibilityService
 
 object AccessibilityPermissionChecker {
 
@@ -11,11 +13,18 @@ object AccessibilityPermissionChecker {
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ) ?: return false
 
-        val expectedService = "${context.packageName}/com.neighborly.thinkfirst.service.ThinkFirstAccessibilityService"
-
+        val expectedComponent = ComponentName(
+            context,
+            ThinkFirstAccessibilityService::class.java
+        )
 
         return enabledServices
             .split(":")
-            .any { it.equals(expectedService, ignoreCase = true) }
+            .any { entry ->
+                val parsed = ComponentName.unflattenFromString(entry)
+                parsed == expectedComponent ||
+                    entry.equals(expectedComponent.flattenToString(), ignoreCase = true) ||
+                    entry.equals(expectedComponent.flattenToShortString(), ignoreCase = true)
+            }
     }
 }

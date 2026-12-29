@@ -10,9 +10,10 @@ import javax.inject.Inject
 @HiltViewModel
 class PermissionViewModel @Inject constructor(private val setAccessibilitySetupPending: SetAccessibilitySetupPendingUseCase) : ViewModel() {
 
-    fun markAccessibilitySetupPending() {
+    fun markAccessibilitySetupPending(onSaved: () -> Unit = {}) {
         viewModelScope.launch {
             setAccessibilitySetupPending(true)
+            onSaved()
         }
     }
 }

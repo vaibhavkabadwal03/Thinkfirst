@@ -6,8 +6,10 @@ import kotlinx.serialization.Serializable
 sealed interface AppNavRoute {
     @Serializable
     data object Dashboard : AppNavRoute
+
     @Serializable
-    data object AppSelection : AppNavRoute
+    data class AppSelection(val isOnboarding: Boolean = false) : AppNavRoute
+
     @Serializable
     data object Permissions : AppNavRoute
 

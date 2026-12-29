@@ -29,4 +29,34 @@
     <string name="privacy_statement2">We value your privacy.</string>
     <string name="monitoring">Monitoring: </string>
     <string name="restricted_apps">Restricted Apps </string>
+
+    <!-- Value-first onboarding -->
+    <string name="choose_apps_title">Choose Apps to Pause</string>
+    <string name="choose_apps_subtitle">Pick the apps you want ThinkFirst to pause before opening.</string>
+    <string name="onboarding_continue_count">Continue (%1$d selected)</string>
+    <string name="onboarding_skip_for_now">Continue without selecting</string>
+
+    <!-- HyperOS / MIUI & Restricted Settings Guidance -->
+    <string name="hyperos_guide_badge">HyperOS Setup Guide</string>
+    <string name="miui_guide_badge">MIUI Setup Guide</string>
+    <string name="hyperos_guide_title">Enable ThinkFirst in 3 quick steps</string>
+    <string name="hyperos_step1_title">Open Downloaded apps</string>
+    <string name="hyperos_step1_desc">In Accessibility settings, tap \"Downloaded apps\" to find ThinkFirst.</string>
+    <string name="hyperos_step2_title">Turn on Use ThinkFirst</string>
+    <string name="hyperos_step2_desc">Tap ThinkFirst and enable \"Use ThinkFirst\". Keep the shortcut turned off.</string>
+    <string name="hyperos_step3_title">Confirm the 10-second security prompt</string>
+    <string name="hyperos_step3_desc">Xiaomi shows a standard 10s timer for all focus apps. Check \"I\'m aware of the possible risks\" and tap OK.</string>
+    <string name="hyperos_offline_reassurance">ThinkFirst works 100% offline. We never read screen content or collect personal data.</string>
+    <string name="open_accessibility_settings">Open Accessibility Settings</string>
+    <string name="restricted_settings_title">Toggle greyed out?</string>
+    <string name="restricted_settings_desc">For sideloaded builds on Android 13+, open App Info, tap the ⋮ menu at the top right, and select \"Allow restricted settings\" first.</string>
+    <string name="open_app_info">Open App Info</string>
+    <string name="navigate_back">Navigate back</string>
+    <string name="clear_search">Clear search</string>
+
+    <!-- HyperOS Dashboard background pop-up helper -->
+    <string name="hyperos_bg_card_title">HyperOS Background Setup</string>
+    <string name="hyperos_bg_card_desc">Allow \"Display pop-up windows while running in the background\" so ThinkFirst can pause restricted apps reliably.</string>
+    <string name="hyperos_bg_fix_button">Fix Now</string>
+    <string name="hyperos_bg_dismiss">Later</string>
 </resources>

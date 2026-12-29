@@ -6,21 +6,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
-import androidx.core.view.WindowCompat
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import com.neighborly.thinkfirst.core.navigation.AppNavGraph
+import com.neighborly.thinkfirst.domain.usecase.ObserveSelectedAppsUseCase
 import com.neighborly.thinkfirst.feature.permissions.AccessibilityPermissionChecker
 import com.neighborly.thinkfirst.service.InterventionBypass
 import com.neighborly.thinkfirst.ui.theme.ThinkFirstTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var observeSelectedApps: ObserveSelectedAppsUseCase
+
     private val isAccessibilityEnabled by lazy {
         mutableStateOf(
             AccessibilityPermissionChecker.isEnabled(this)
         )
     }
+
+    private val initialHasSelectedApps = mutableStateOf<Boolean?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,22 +44,31 @@ class MainActivity : ComponentActivity() {
             "onCreate: accessibility=${AccessibilityPermissionChecker.isEnabled(this)}"
         )
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
-                android.graphics.Color.BLACK,
-                android.graphics.Color.BLACK
-            )
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.BLACK),
         )
-        WindowCompat.getInsetsController(
-            window,
-            window.decorView
-        ).isAppearanceLightStatusBars = false
-        /*isAccessibilityEnabled.value =
-            AccessibilityPermissionChecker.isEnabled(this)*/
+
+        lifecycleScope.launch {
+            initialHasSelectedApps.value = observeSelectedApps().first().isNotEmpty()
+        }
+
         setContent {
             ThinkFirstTheme {
-                AppNavGraph(
-                    isAccessibilityEnabled = isAccessibilityEnabled.value
-                )
+                val accessibilityEnabled = isAccessibilityEnabled.value
+                val hasSelectedApps = initialHasSelectedApps.value
+
+                if (!accessibilityEnabled && hasSelectedApps == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                    )
+                } else {
+                    AppNavGraph(
+                        isAccessibilityEnabled = accessibilityEnabled,
+                        initialHasSelectedApps = hasSelectedApps ?: false,
+                    )
+                }
             }
         }
     }
@@ -54,17 +78,20 @@ class MainActivity : ComponentActivity() {
         InterventionBypass.clearSession()
         InterventionBypass.markForegroundResetNeeded()
 
-        val enabled =
-            AccessibilityPermissionChecker.isEnabled(this)
-
-        /*isAccessibilityEnabled.value =
-            AccessibilityPermissionChecker.isEnabled(this)*/
+        val enabled = AccessibilityPermissionChecker.isEnabled(this)
         Log.d(
             "ThinkFirstMainActivity",
             "onResume: accessibility=$enabled"
         )
         if (isAccessibilityEnabled.value != enabled) {
-            isAccessibilityEnabled.value = enabled
+            if (!enabled) {
+                lifecycleScope.launch {
+                    initialHasSelectedApps.value = observeSelectedApps().first().isNotEmpty()
+                    isAccessibilityEnabled.value = false
+                }
+            } else {
+                isAccessibilityEnabled.value = true
+            }
         }
     }
 }

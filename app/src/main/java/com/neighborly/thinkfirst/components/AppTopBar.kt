@@ -17,25 +17,26 @@ import androidx.compose.ui.unit.sp
 import com.neighborly.thinkfirst.R
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Preview(showSystemUi = true, showBackground = true)
 @Composable
 fun AppTopBar(
-    onBackPress: () -> Unit = {}
+    onBackPress: () -> Unit = {},
+    title: String = stringResource(R.string.app_name),
+    showBackButton: Boolean = true,
 ) {
-
     TopAppBar(
         navigationIcon = {
-            IconButton(onClick = onBackPress ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = " "
-                )
+            if (showBackButton) {
+                IconButton(onClick = onBackPress) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.navigate_back)
+                    )
+                }
             }
-
         },
         title = {
             Text(
-                text = stringResource(R.string.app_name),
+                text = title,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp
             )
@@ -46,4 +47,10 @@ fun AppTopBar(
             navigationIconContentColor = Color.White
         )
     )
+}
+
+@Preview(showSystemUi = true, showBackground = true)
+@Composable
+private fun AppTopBarPreview() {
+    AppTopBar()
 }

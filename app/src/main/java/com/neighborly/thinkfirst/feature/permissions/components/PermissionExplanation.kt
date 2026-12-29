@@ -17,14 +17,13 @@ fun PermissionExplanation(
     Text(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 70.dp),
-        text = "ThinkFirst needs Accessibility access to notice when "
-                + "you open apps you've"
-                + "chosen to pause. ",
+            .padding(horizontal = 36.dp),
+        text = "ThinkFirst needs Accessibility access to notice when " +
+            "you open apps you've chosen to pause.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        fontSize = 16.sp,
-        lineHeight = 14.sp
+        fontSize = 15.sp,
+        lineHeight = 20.sp
     )
 }

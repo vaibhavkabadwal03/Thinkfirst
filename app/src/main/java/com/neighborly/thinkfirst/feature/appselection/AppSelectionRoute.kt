@@ -7,7 +7,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neighborly.thinkfirst.components.AppSelectionScreen
 
 @Composable
-fun AppSelectionRoute(onBackPress: () -> Unit, viewModel: AppSelectionViewModel = hiltViewModel()) {
+fun AppSelectionRoute(
+    onBackPress: () -> Unit,
+    isOnboarding: Boolean = false,
+    onContinueClick: (() -> Unit)? = null,
+    viewModel: AppSelectionViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     AppSelectionScreen(
@@ -15,7 +20,8 @@ fun AppSelectionRoute(onBackPress: () -> Unit, viewModel: AppSelectionViewModel 
         uiState = uiState,
         onAppSelectionChanged = viewModel::onAppSelectionChanged,
         onAppFilterChanged = viewModel::onAppFilterChanged,
-        onSearchQueryChanged = viewModel::onSearchQueryChanged
-
+        onSearchQueryChanged = viewModel::onSearchQueryChanged,
+        isOnboarding = isOnboarding,
+        onContinueClick = onContinueClick,
     )
 }

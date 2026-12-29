@@ -12,6 +12,16 @@ fun AppSelectionScreen(
     onSearchQueryChanged: (String) -> Unit,
     onAppFilterChanged: (AppFilter) -> Unit,
     onBackPress: () -> Unit,
+    isOnboarding: Boolean = false,
+    onContinueClick: (() -> Unit)? = null,
 ) {
-    AppSelectionContent(uiState, onAppSelectionChanged,onSearchQueryChanged, onAppFilterChanged,onBackPress)
+    AppSelectionContent(
+        state = uiState,
+        onAppSelectionChanged = onAppSelectionChanged,
+        onSearchQueryChanged = onSearchQueryChanged,
+        onAppFilterChanged = onAppFilterChanged,
+        onBackPress = onBackPress,
+        isOnboarding = isOnboarding,
+        onContinueClick = onContinueClick,
+    )
 }

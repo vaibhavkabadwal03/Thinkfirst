@@ -1,27 +1,35 @@
 package com.neighborly.thinkfirst.feature.permissions
 
-import android.content.Intent
 import androidx.compose.runtime.Composable
-import android.provider.Settings
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.neighborly.thinkfirst.domain.usecase.SetAccessibilitySetupPendingUseCase
 import com.neighborly.thinkfirst.feature.permissions.components.PermissionGuidance
-import kotlinx.coroutines.launch
 
 @Composable
-fun PermissionGuidanceRoute(viewModel: PermissionViewModel = hiltViewModel()) {
+fun PermissionGuidanceRoute(
+    onBackPress: () -> Unit,
+    viewModel: PermissionViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val isXiaomiOrHyperOs = remember { DevicePermissionHelper.isXiaomiOrHyperOs() }
+    val isHyperOs = remember { DevicePermissionHelper.isHyperOs() }
+    val isSideloadedRestricted = remember(context) {
+        DevicePermissionHelper.isSideloadedRestricted(context)
+    }
 
     PermissionGuidance(
+        isXiaomiOrHyperOs = isXiaomiOrHyperOs,
+        isHyperOs = isHyperOs,
+        isSideloadedRestricted = isSideloadedRestricted,
+        onBackPress = onBackPress,
+        onOpenAppInfoClick = {
+            DevicePermissionHelper.openAppInfoSettings(context)
+        },
         onEnableAccessibilityClick = {
-            viewModel.markAccessibilitySetupPending()
-            scope.launch {
-                context.startActivity(
-                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                )
+            viewModel.markAccessibilitySetupPending {
+                DevicePermissionHelper.openAccessibilitySettings(context)
             }
-        })
+        },
+    )
 }

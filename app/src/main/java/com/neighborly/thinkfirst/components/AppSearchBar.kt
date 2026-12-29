@@ -40,7 +40,7 @@ fun AppSearchBar(state: AppSelectionUiState, onSearchQueryChanged: (String) -> U
             if (state.searchQuery.isNotEmpty()) {
                 Icon(
                     imageVector = Icons.Default.Clear,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.clear_search),
                     modifier = Modifier.clickable {
                         onSearchQueryChanged("")
                     }

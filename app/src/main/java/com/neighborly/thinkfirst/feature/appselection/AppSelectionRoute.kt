@@ -18,9 +18,13 @@ fun AppSelectionRoute(
     AppSelectionScreen(
         onBackPress = onBackPress,
         uiState = uiState,
-        onAppSelectionChanged = viewModel::onAppSelectionChanged,
+        onAppModeChanged = viewModel::onAppModeChanged,
+        onSaveLightCooldown = viewModel::onSaveLightCooldown,
+        onDismissLightCooldownSheet = viewModel::onDismissLightCooldownSheet,
         onAppFilterChanged = viewModel::onAppFilterChanged,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
+        onDismissModeLegend = viewModel::onDismissModeLegend,
+        onToggleModeLegend = viewModel::onToggleModeLegend,
         isOnboarding = isOnboarding,
         onContinueClick = onContinueClick,
     )

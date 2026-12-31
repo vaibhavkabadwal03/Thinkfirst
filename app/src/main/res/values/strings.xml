@@ -48,12 +48,41 @@
     <string name="navigate_back">Navigate back</string>
     <string name="clear_search">Clear search</string>
 
-    <!-- OEM Battery Optimization Helper (Play-safe, shown only on aggressive OEMs) -->
+    <!-- OEM Battery Optimization Helper (Play-safe, brand-free, shown only on aggressive OEMs) -->
     <string name="battery_card_title">Keep Monitoring Active</string>
-    <string name="battery_card_desc_xiaomi">HyperOS battery saver may stop ThinkFirst in the background. Set Battery saver to \"No restrictions\" for reliable pauses.</string>
-    <string name="battery_card_desc_generic">Battery optimization may pause ThinkFirst in the background. Set Battery usage to \"Unrestricted\" for reliable protection.</string>
+    <string name="battery_card_desc_autostart">Your OS may stop ThinkFirst in the background. Set Battery saver to \"No restrictions / Unrestricted\" and Background autostart → ON for reliable pauses.</string>
+    <string name="battery_card_desc_generic">Your OS may stop ThinkFirst in the background. Set Battery to \"Unrestricted\" for reliable pauses.</string>
     <string name="battery_card_fix_button">Fix Now</string>
     <string name="battery_card_dismiss">Later</string>
-    <string name="toast_battery_xiaomi">Tap Battery saver → No restrictions</string>
+    <string name="toast_battery_autostart">Set Battery → No restrictions / Unrestricted and Background autostart → ON</string>
     <string name="toast_battery_generic">Tap Battery → Unrestricted</string>
+
+    <!-- Notification visibility helper (Android 13+) -->
+    <string name="notif_card_title">Keep Status Notification On</string>
+    <string name="notif_card_desc">Allow the silent status notification so your OS does not pause ThinkFirst in the background.</string>
+    <string name="notif_card_allow_button">Allow</string>
+
+    <!-- Monitoring Modes (Light / Strict) -->
+    <string name="mode_light">Light</string>
+    <string name="mode_strict">Strict</string>
+    <string name="mode_legend_title">Monitoring Modes</string>
+    <string name="mode_light_desc">Pauses again after %1$s of inactivity.</string>
+    <string name="mode_strict_desc">Pauses every time you open the app.</string>
+    <string name="mode_legend_got_it">Got it</string>
+    <string name="mode_info_content_desc">Monitoring mode info</string>
+    <string name="light_cooldown_sheet_title">Light Mode Cooldown</string>
+    <string name="light_cooldown_sheet_desc">Light-monitored apps will pause again once you\&#39;ve been inactive for the selected duration.</string>
+    <string name="light_cooldown_save">Save</string>
+
+    <!-- Diagnostic log export -->
+    <string name="diag_send_logs_button">Send diagnostic logs</string>
+    <string name="diag_dialog_title">Send Diagnostic Logs</string>
+    <string name="diag_dialog_body">Creates a compressed log file with device info, service health, and anonymized activity events to help troubleshoot issues. No app names or personal data are included.</string>
+    <string name="diag_dialog_confirm">Send Logs</string>
+    <string name="diag_exporting">Preparing logs…</string>
+    <string name="diag_email_chooser_title">Send diagnostic logs via</string>
+    <string name="diag_email_subject">ThinkFirst Diagnostics — %1$s (Android %2$s)</string>
+    <string name="diag_email_body">Please describe the issue and approximate time it happened:\n\n(Attached: compressed anonymized ThinkFirst diagnostic logs)</string>
+    <string name="diag_export_failed">Could not prepare diagnostic logs. Please try again.</string>
+    <string name="diag_no_email_app">No email app found to send the diagnostic logs.</string>
 </resources>

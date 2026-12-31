@@ -29,3 +29,7 @@ val ThinkFirstTextMuted = Color(0xFF777777)
 // States
 val ThinkFirstError = Color(0xFFFF5252)
 val ThinkFirstOnError = Color(0xFFFFFFFF)
+
+// Monitoring modes (clear dark-mode tones — legible without harsh neon)
+val MonitoringLightSage = Color(0xFF4ADE80)
+val MonitoringStrictAmber = Color(0xFFF59E0B)

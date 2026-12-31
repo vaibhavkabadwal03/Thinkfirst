@@ -22,9 +22,12 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.neighborly.thinkfirst.MainActivity
 import com.neighborly.thinkfirst.R
-import com.neighborly.thinkfirst.domain.usecase.ObserveSelectedAppsUseCase
+import com.neighborly.thinkfirst.domain.model.MonitoringMode
+import com.neighborly.thinkfirst.domain.usecase.ObserveAppMonitoringModesUseCase
+import com.neighborly.thinkfirst.domain.usecase.ObserveLightCooldownSecondsUseCase
 import com.neighborly.thinkfirst.feature.permissions.DevicePermissionHelper
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,7 +47,10 @@ import javax.inject.Inject
 class AppMonitorService : Service() {
 
     @Inject
-    lateinit var observeSelectedApps: ObserveSelectedAppsUseCase
+    lateinit var observeAppMonitoringModes: ObserveAppMonitoringModesUseCase
+
+    @Inject
+    lateinit var observeLightCooldownSeconds: ObserveLightCooldownSecondsUseCase
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -54,7 +60,7 @@ class AppMonitorService : Service() {
     private lateinit var notificationManager: NotificationManager
     private lateinit var overlayController: InterventionOverlayController
 
-    private var selectedPackages: Set<String> = emptySet()
+    private var monitoredModes: Map<String, MonitoringMode> = emptyMap()
     private var currentForegroundPackage: String? = null
     private var lastQueriedEventTime: Long = 0L
     private var pollingJob: Job? = null
@@ -65,10 +71,11 @@ class AppMonitorService : Service() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
-                    Log.d(TAG, "Screen off: pausing monitor and clearing active session.")
+                    Log.d(TAG, "Screen off: pausing monitor and updating active sessions.")
+                    DiagnosticLogger.i(TAG, "SCREEN_OFF: pausing poll loop.")
                     stopPolling()
                     overlayController.dismiss()
-                    InterventionBypass.clearSession()
+                    InterventionBypass.onScreenOff(currentForegroundPackage)
                     currentForegroundPackage = null
                 }
 
@@ -76,7 +83,7 @@ class AppMonitorService : Service() {
                 Intent.ACTION_USER_PRESENT,
                 -> {
                     Log.d(TAG, "Screen active (${intent.action}): resuming monitor.")
-                    // Look back briefly to catch the app resuming behind keyguard.
+                    DiagnosticLogger.i(TAG, "SCREEN_ACTIVE (${intent.action?.substringAfterLast('.')}): resuming poll loop.")
                     lastQueriedEventTime = System.currentTimeMillis() - UNLOCK_LOOKBACK_MS
                     startPollingIfInteractive()
                 }
@@ -86,10 +93,10 @@ class AppMonitorService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-        keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-        notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        usageStatsManager = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
+        powerManager = getSystemService(POWER_SERVICE) as PowerManager
+        keyguardManager = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+        notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         overlayController = InterventionOverlayController(
             context = applicationContext,
             onSystemDismissed = { packageName, isRecents ->
@@ -99,31 +106,66 @@ class AppMonitorService : Service() {
 
         cachedLauncherPackage = resolveDefaultLauncher()
         createNotificationChannel()
-        promoteToForeground(selectedPackages.size)
+        promoteToForeground(monitoredModes.size)
         _isRunning.value = true
 
         registerScreenReceiver()
-        observeSelectedPackages()
+        observeMonitoredModes()
+        observeLightCooldown()
+        MonitorServiceController.scheduleWatchdog(applicationContext)
 
         lastQueriedEventTime = System.currentTimeMillis() - INITIAL_LOOKBACK_MS
         startPollingIfInteractive()
         Log.d(TAG, "AppMonitorService created and monitoring started")
+        DiagnosticLogger.i(
+            TAG,
+            "Service onCreate (batteryUnrestricted=${DevicePermissionHelper.isIgnoringBatteryOptimizations(this)}, " +
+                "notifEnabled=${DevicePermissionHelper.hasNotificationPermission(this)})",
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!DevicePermissionHelper.hasAllRequiredPermissions(this)) {
             Log.w(TAG, "Required permissions missing; stopping AppMonitorService")
+            DiagnosticLogger.w(TAG, "onStartCommand: permissions missing -> stopping service.")
+            MonitorServiceController.cancelWatchdog(applicationContext)
             stopSelf()
             return START_NOT_STICKY
         }
-        promoteToForeground(selectedPackages.size)
+
+        if (intent?.action == ACTION_ENSURE_POLLING) {
+            val wasPolling = pollingJob?.isActive == true
+            startPollingIfInteractive()
+            if (!wasPolling && pollingJob?.isActive == true) {
+                DiagnosticLogger.w(TAG, "ACTION_ENSURE_POLLING revived a stalled poll loop.")
+            }
+            return START_STICKY
+        }
+
+        promoteToForeground(monitoredModes.size)
         startPollingIfInteractive()
         return START_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        val removedClass = rootIntent?.component?.className
+        if (removedClass == InterventionShieldActivity::class.java.name) {
+            // Expected when the dark backing shield finishes after an intervention;
+            // no watchdog recovery needed.
+            return
+        }
+        if (DevicePermissionHelper.hasAllRequiredPermissions(this)) {
+            Log.i(TAG, "Task removed; scheduling immediate monitor recovery.")
+            DiagnosticLogger.w(TAG, "onTaskRemoved -> scheduling immediate watchdog recovery.")
+            MonitorServiceController.scheduleImmediateRecovery(applicationContext)
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        DiagnosticLogger.w(TAG, "Service onDestroy.")
         _isRunning.value = false
         stopPolling()
         overlayController.destroy()
@@ -135,14 +177,43 @@ class AppMonitorService : Service() {
         super.onDestroy()
     }
 
-    private fun observeSelectedPackages() {
+    private fun observeMonitoredModes() {
         serviceScope.launch {
-            observeSelectedApps()
+            observeAppMonitoringModes()
                 .distinctUntilChanged()
-                .collectLatest { packages ->
-                    selectedPackages = packages
-                    Log.d(TAG, "Selected packages updated: $packages")
-                    updateNotification(packages.size)
+                .collectLatest { modes ->
+                    monitoredModes = modes
+                    val lightPackages = modes
+                        .filterValues { it == MonitoringMode.LIGHT }
+                        .keys
+                    InterventionBypass.retainOnlyLightPackages(lightPackages)
+
+                    val strictCount = modes.values.count { it == MonitoringMode.STRICT }
+                    Log.d(TAG, "Monitored app modes updated: count=${modes.size}, light=${lightPackages.size}")
+                    DiagnosticLogger.i(TAG, "Config updated: monitored=${modes.size} (strict=$strictCount, light=${lightPackages.size})")
+                    updateNotification(modes.size)
+
+                    if (modes.isEmpty()) {
+                        if (overlayController.isShowing()) {
+                            overlayController.dismiss()
+                        }
+                        stopPolling()
+                    } else {
+                        startPollingIfInteractive()
+                    }
+                }
+        }
+    }
+
+    private fun observeLightCooldown() {
+        serviceScope.launch {
+            observeLightCooldownSeconds()
+                .distinctUntilChanged()
+                .collectLatest { seconds ->
+                    val timeoutMs = seconds * 1_000L
+                    InterventionBypass.setLightInactivityTimeoutMs(timeoutMs)
+                    Log.d(TAG, "Light mode inactivity timeout updated: ${seconds}s")
+                    DiagnosticLogger.i(TAG, "Light cooldown updated: ${seconds}s")
                 }
         }
     }
@@ -158,23 +229,47 @@ class AppMonitorService : Service() {
             this,
             screenStateReceiver,
             filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED,
+            ContextCompat.RECEIVER_EXPORTED,
         )
         isScreenReceiverRegistered = true
     }
 
     private fun startPollingIfInteractive() {
         if (!powerManager.isInteractive) return
+        if (monitoredModes.isEmpty()) return
         if (pollingJob?.isActive == true) return
 
         pollingJob = serviceScope.launch {
             while (isActive) {
-                if (powerManager.isInteractive && !keyguardManager.isKeyguardLocked) {
-                    pollForegroundApp()
+                if (powerManager.isInteractive && !keyguardManager.isKeyguardLocked && monitoredModes.isNotEmpty()) {
+                    runCatching {
+                        pollForegroundApp()
+                    }.onFailure { error ->
+                        if (error is CancellationException) throw error
+                        Log.e(TAG, "Transient error during poll tick; continuing.", error)
+                        DiagnosticLogger.e(TAG, "Transient pollForegroundApp error", error)
+                    }
                 }
-                delay(POLL_INTERVAL_MS)
+                delay(computeNextPollDelayMs())
             }
         }
+    }
+
+    private fun computeNextPollDelayMs(): Long {
+        val currentPkg = currentForegroundPackage
+        if (currentPkg != null) {
+            val mode = monitoredModes[currentPkg]
+            if (mode != null && mode != MonitoringMode.NONE) {
+                val isLight = mode == MonitoringMode.LIGHT
+                if (InterventionBypass.isSessionAllowed(currentPkg, isLight = isLight)) {
+                    if (isLight) {
+                        InterventionBypass.touchLightActivity(currentPkg)
+                    }
+                    return ACTIVE_SESSION_POLL_INTERVAL_MS
+                }
+            }
+        }
+        return IDLE_POLL_INTERVAL_MS
     }
 
     private fun stopPolling() {
@@ -191,7 +286,9 @@ class AppMonitorService : Service() {
     private fun pollForegroundApp() {
         if (!DevicePermissionHelper.hasUsageStatsPermission(this)) {
             Log.w(TAG, "Usage stats permission revoked; stopping service")
+            DiagnosticLogger.w(TAG, "Usage Access permission revoked -> stopping service.")
             overlayController.dismiss()
+            MonitorServiceController.cancelWatchdog(applicationContext)
             stopSelf()
             return
         }
@@ -236,10 +333,16 @@ class AppMonitorService : Service() {
     }
 
     private fun handleForegroundPackage(packageName: String) {
+        val previousPackage = currentForegroundPackage
+
         if (packageName == applicationContext.packageName) {
+            recordLeaveIfLight(previousPackage, packageName)
             InterventionBypass.clearSession()
             if (overlayController.isShowing()) {
                 overlayController.dismiss()
+            }
+            if (previousPackage != packageName) {
+                DiagnosticLogger.i(TAG, "FG=THINKFIRST")
             }
             currentForegroundPackage = packageName
             return
@@ -249,8 +352,22 @@ class AppMonitorService : Service() {
             return
         }
 
-        if (packageName in selectedPackages) {
-            if (InterventionBypass.isSessionAllowed(packageName)) {
+        if (previousPackage != packageName) {
+            recordLeaveIfLight(previousPackage, packageName)
+        }
+
+        val mode = monitoredModes[packageName] ?: MonitoringMode.NONE
+        if (mode != MonitoringMode.NONE) {
+            val isLight = mode == MonitoringMode.LIGHT
+            val anonId = DiagnosticLogger.anonymizePackage(packageName)
+            if (InterventionBypass.isSessionAllowed(packageName, isLight = isLight)) {
+                if (previousPackage != packageName) {
+                    DiagnosticLogger.i(TAG, "FG=$anonId (mode=$mode, allowed=true)")
+                }
+                if (isLight) {
+                    // Refresh activity timestamp when returning within the cooldown window
+                    InterventionBypass.allowSession(packageName, isLight = true)
+                }
                 currentForegroundPackage = packageName
                 return
             }
@@ -258,8 +375,13 @@ class AppMonitorService : Service() {
             if (!overlayController.isShowingFor(packageName)) {
                 currentForegroundPackage = packageName
                 val appName = resolveAppLabel(packageName)
-                Log.d(TAG, "SELECTED APP DETECTED: $packageName -> showing overlay ($appName)")
-                overlayController.show(packageName = packageName, appName = appName)
+                Log.d(TAG, "MONITORED APP ($mode): $packageName -> showing overlay ($appName)")
+                DiagnosticLogger.i(TAG, "FG=$anonId (mode=$mode, allowed=false -> showing overlay)")
+                overlayController.show(
+                    packageName = packageName,
+                    appName = appName,
+                    isLightMode = isLight,
+                )
             } else {
                 // Restricted app transitioned to another internal Activity (e.g. splash -> main)
                 // while our overlay is active: keep the dark shield behind the overlay without
@@ -268,13 +390,23 @@ class AppMonitorService : Service() {
             }
         } else {
             if (currentForegroundPackage != packageName) {
-                Log.d(TAG, "APP NOT SELECTED: $packageName (clearing session)")
+                Log.d(TAG, "APP NOT MONITORED: $packageName (clearing strict session)")
+                val label = if (isLauncherPackage(packageName)) "LAUNCHER" else "UNMONITORED_APP"
+                DiagnosticLogger.i(TAG, "FG=$label")
             }
             InterventionBypass.clearSession()
             if (overlayController.isShowing()) {
                 overlayController.dismiss()
             }
             currentForegroundPackage = packageName
+        }
+    }
+
+    private fun recordLeaveIfLight(previousPackage: String?, newPackage: String) {
+        if (previousPackage != null && previousPackage != newPackage) {
+            if (monitoredModes[previousPackage] == MonitoringMode.LIGHT) {
+                InterventionBypass.touchLightActivity(previousPackage)
+            }
         }
     }
 
@@ -388,10 +520,13 @@ class AppMonitorService : Service() {
         private const val TAG = "ThinkFirstMonitor"
         private const val CHANNEL_ID = "thinkfirst_monitor_channel"
         private const val NOTIFICATION_ID = 1001
-        private const val POLL_INTERVAL_MS = 300L
+        private const val IDLE_POLL_INTERVAL_MS = 450L
+        private const val ACTIVE_SESSION_POLL_INTERVAL_MS = 1_500L
         private const val INITIAL_LOOKBACK_MS = 3_000L
         private const val UNLOCK_LOOKBACK_MS = 5_000L
         private const val MAX_EVENT_LOOKBACK_MS = 10_000L
+
+        const val ACTION_ENSURE_POLLING = "com.neighborly.thinkfirst.action.ENSURE_POLLING"
 
         private val _isRunning = MutableStateFlow(false)
         val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()

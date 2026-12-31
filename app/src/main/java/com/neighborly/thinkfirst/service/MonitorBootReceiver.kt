@@ -14,6 +14,7 @@ class MonitorBootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             Log.d(TAG, "Received $action; syncing ThinkFirst monitor service.")
+            DiagnosticLogger.i(TAG, "Received $action; syncing monitor service.")
             MonitorServiceController.syncMonitoringState(context)
         }
     }

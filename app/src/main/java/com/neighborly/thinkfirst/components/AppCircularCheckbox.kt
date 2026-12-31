@@ -17,10 +17,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
-
 fun AppCircularCheckbox(
     checked: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    checkedColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     Box(
         modifier = modifier
@@ -28,29 +28,21 @@ fun AppCircularCheckbox(
             .clip(CircleShape)
             .border(
                 width = 2.dp,
-                color = if (checked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline
-                },
-                shape = CircleShape
+                color = if (checked) checkedColor else MaterialTheme.colorScheme.outline,
+                shape = CircleShape,
             )
             .background(
-                color = if (checked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    Color.Transparent
-                },
-                shape = CircleShape
+                color = if (checked) checkedColor else Color.Transparent,
+                shape = CircleShape,
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         if (checked) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(16.dp)
+                tint = Color.Black,
+                modifier = Modifier.size(16.dp),
             )
         }
     }

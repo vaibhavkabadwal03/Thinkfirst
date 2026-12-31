@@ -12,6 +12,8 @@ import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.neighborly.thinkfirst.R
 
 object DevicePermissionHelper {
@@ -33,7 +35,18 @@ object DevicePermissionHelper {
         "honor",
     )
 
-    private val XIAOMI_BRANDS = setOf("xiaomi", "redmi", "poco")
+    private val AUTOSTART_OEMS = setOf(
+        "xiaomi",
+        "redmi",
+        "poco",
+        "oppo",
+        "realme",
+        "oneplus",
+        "vivo",
+        "iqoo",
+        "huawei",
+        "honor",
+    )
 
     fun hasUsageStatsPermission(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager
@@ -70,10 +83,22 @@ object DevicePermissionHelper {
         return hasUsageStatsPermission(context) && hasOverlayPermission(context)
     }
 
-    fun isXiaomiDevice(): Boolean {
+    fun hasNotificationPermission(context: Context): Boolean {
+        val runtimeGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        return runtimeGranted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    fun requiresAutostartSetting(): Boolean {
         val manufacturer = Build.MANUFACTURER.orEmpty().lowercase()
         val brand = Build.BRAND.orEmpty().lowercase()
-        return manufacturer in XIAOMI_BRANDS || brand in XIAOMI_BRANDS
+        return manufacturer in AUTOSTART_OEMS || brand in AUTOSTART_OEMS
     }
 
     fun isAggressiveBatteryOem(): Boolean {
@@ -89,16 +114,16 @@ object DevicePermissionHelper {
     }
 
     /**
-     * Shown only on OEMs known to aggressively kill foreground services (Xiaomi/HyperOS,
-     * Samsung, Oppo/Realme/OnePlus, Vivo, Huawei/Honor) when battery optimization is still active.
+     * Shown only on OEMs known to aggressively kill foreground services when battery
+     * optimization is still active.
      */
     fun needsBatteryOptimizationSetup(context: Context): Boolean {
         return isAggressiveBatteryOem() && !isIgnoringBatteryOptimizations(context)
     }
 
     fun openBatteryOptimizationSettings(context: Context) {
-        val toastRes = if (isXiaomiDevice()) {
-            R.string.toast_battery_xiaomi
+        val toastRes = if (requiresAutostartSetting()) {
+            R.string.toast_battery_autostart
         } else {
             R.string.toast_battery_generic
         }
@@ -121,6 +146,21 @@ object DevicePermissionHelper {
                 )
             }
         }
+    }
+
+    fun openNotificationSettings(context: Context) {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        runCatching { context.startActivity(intent) }
     }
 
     fun openUsageAccessSettings(context: Context) {

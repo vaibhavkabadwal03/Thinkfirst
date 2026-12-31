@@ -77,6 +77,9 @@ class InterventionOverlayController(
     private var activePackageName: String? = null
 
     @Volatile
+    private var activeIsLightMode: Boolean = false
+
+    @Volatile
     private var isClosing: Boolean = false
 
     private val systemDialogReceiver = object : BroadcastReceiver() {
@@ -87,6 +90,7 @@ class InterventionOverlayController(
 
             val reason = intent.getStringExtra(SYSTEM_DIALOG_REASON_KEY) ?: return
             Log.d(TAG, "System navigation event while overlay active: reason=$reason")
+            DiagnosticLogger.i(TAG, "Overlay system nav event: reason=$reason")
 
             when (reason) {
                 SYSTEM_DIALOG_REASON_RECENT_APPS,
@@ -132,9 +136,9 @@ class InterventionOverlayController(
         }
     }
 
-    fun show(packageName: String, appName: String) {
+    fun show(packageName: String, appName: String, isLightMode: Boolean = false) {
         mainHandler.post {
-            showOnMain(packageName = packageName, appName = appName)
+            showOnMain(packageName = packageName, appName = appName, isLightMode = isLightMode)
         }
     }
 
@@ -149,20 +153,23 @@ class InterventionOverlayController(
         overlayScope.cancel()
     }
 
-    private fun showOnMain(packageName: String, appName: String) {
+    private fun showOnMain(packageName: String, appName: String, isLightMode: Boolean) {
         if (!Settings.canDrawOverlays(context)) {
             Log.w(TAG, "Overlay permission missing; cannot show intervention for $packageName")
+            DiagnosticLogger.w(TAG, "Overlay permission missing; cannot show overlay.")
             return
         }
 
         // Preserve running countdown if already showing for the same package.
         if (rootView != null && activePackageName == packageName && !isClosing) {
+            activeIsLightMode = isLightMode
             return
         }
 
         dismissOnMain()
 
         activePackageName = packageName
+        activeIsLightMode = isLightMode
         isClosing = false
 
         uiState.value = InterventionUiState(
@@ -219,6 +226,7 @@ class InterventionOverlayController(
             container.requestFocus()
         }.onFailure { error ->
             Log.e(TAG, "Failed to add intervention overlay for $packageName", error)
+            DiagnosticLogger.e(TAG, "WindowManager.addView failed", error)
             owner.onDestroy()
             lifecycleOwner = null
             activePackageName = null
@@ -265,13 +273,22 @@ class InterventionOverlayController(
 
     private fun handleOpenClick() {
         val pkg = activePackageName ?: return
-        InterventionBypass.allowSession(pkg)
+        val isLight = activeIsLightMode
+        DiagnosticLogger.i(
+            TAG,
+            "Overlay action=OPEN (${DiagnosticLogger.anonymizePackage(pkg)}, mode=${if (isLight) "LIGHT" else "STRICT"})",
+        )
+        InterventionBypass.allowSession(packageName = pkg, isLight = isLight)
         dismissOnMain(finishShield = true)
     }
 
     private fun handleCloseClick() {
         if (isClosing) return
         isClosing = true
+        activePackageName?.let { pkg ->
+            DiagnosticLogger.i(TAG, "Overlay action=CLOSE (${DiagnosticLogger.anonymizePackage(pkg)})")
+            InterventionBypass.revokeForPackage(pkg)
+        }
         InterventionBypass.clearSession()
 
         val homeIntent = Intent(Intent.ACTION_MAIN).apply {
@@ -300,6 +317,7 @@ class InterventionOverlayController(
         val view = rootView
         rootView = null
         activePackageName = null
+        activeIsLightMode = false
         isClosing = false
 
         if (view != null) {
